@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Ma Valentine 💘</title>
+<style>
+body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(135deg, #ffb3c1, #ff758f);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Trebuchet MS', sans-serif;
+    overflow: hidden;
+    position: relative;
+}
+
+.card {
+    background: white;
+    width: 460px;
+    padding: 30px;
+    border-radius: 25px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+h1 { color: #e63946; margin-bottom: 50px; }
+
+.buttons { display: flex; justify-content: center; gap: 25px; }
+
+#yes {
+    font-size: 24px;
+    padding: 20px 45px;
+    border: none;
+    border-radius: 50px;
+    background: #e63946;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(230,57,70,0.5);
+    transform: scale(1);
+    transition: transform 0.15s ease-out;
+    animation: heartbeat 1s infinite;
+}
+
+@keyframes heartbeat {
+    0%, 50%, 100% { transform: scale(1); }
+    25%, 75% { transform: scale(1.08); }
+}
+
+#no-wrapper {
+    position: fixed;
+    width: 110px;
+    height: 44px;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+}
+
+#no {
+    width: 110px;
+    height: 44px;
+    font-size: 15px;
+    border: none;
+    border-radius: 30px;
+    background: #adb5bd;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+    animation: shake 0.15s infinite;
+}
+
+@keyframes shake {
+    0% { transform: translate(0,0); }
+    25% { transform: translate(-2px,1px); }
+    50% { transform: translate(2px,-1px); }
+    75% { transform: translate(-1px,-2px); }
+    100% { transform: translate(0,0); }
+}
+
+#message {
+    display: none;
+    margin-top: 30px;
+    font-size: 18px;
+    color: #e63946;
+    line-height: 1.5;
+}
+
+#rain-container {
+    pointer-events: none;
+    position: fixed;
+    left:0; top:0;
+    width:100%; height:100%;
+    z-index: 999;
+    overflow: visible;
+}
+
+.heart, .confetti, .spark {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    font-size: 16px;
+    opacity: 0.9;
+    animation: fall linear forwards;
+}
+
+@keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity:1; }
+    100% { transform: translateY(100vh) rotate(360deg); opacity:0; }
+}
+
+#counter {
+    position:fixed; top:15px; right:20px; font-size:20px;
+    color:#e63946; font-weight:bold; z-index:10000;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h1>💖 Veux-tu être ma Valentine ? 💖</h1>
+    <div class="buttons">
+        <button id="yes">OUI 😍</button>
+        <div style="width:110px;height:44px;"></div>
+    </div>
+    <div id="message">
+        🍝🍷<br><br>
+        Rendez-vous au restaurant <strong>Capisco</strong><br>
+        le <strong>vendredi 13 février à 19h00</strong><br>
+        pour déguster de délicieuses spécialités<br>
+        <strong>italo-péruviennes</strong><br>
+        en compagnie de votre Valentin 💕
+    </div>
+</div>
+
+<div id="no-wrapper">
+    <button id="no">NON 🙃</button>
+</div>
+
+<div id="rain-container"></div>
+<div id="counter">Tentatives ratées: 0</div>
+
+<script>
+const noWrapper = document.getElementById("no-wrapper");
+const yesBtn = document.getElementById("yes");
+const rainContainer = document.getElementById("rain-container");
+const counter = document.getElementById("counter");
+
+let speed = 1;
+let yesScale = 1;
+let attempts = 0;
+
+// Placement initial côte à côte
+const yesRect = yesBtn.getBoundingClientRect();
+noWrapper.style.left = yesRect.right + 25 + "px";
+noWrapper.style.top = yesRect.top + "px";
+
+// Fonction pour créer un cœur ou spark autour de OUI
+function createSpark(x,y){
+    const spark = document.createElement('div');
+    spark.className = 'spark';
+    spark.innerText = '💖';
+    spark.style.left = (x + (Math.random()*60-30)) + 'px';
+    spark.style.top = (y + (Math.random()*60-30)) + 'px';
+    spark.style.fontSize = (8 + Math.random()*12) + 'px';
+    spark.style.opacity = Math.random();
+    rainContainer.appendChild(spark);
+    setTimeout(()=>spark.remove(), 1000);
+}
+
+// Suivi souris
+document.addEventListener("mousemove", (e)=>{
+    const yesRect = yesBtn.getBoundingClientRect();
+    const yesCenterX = yesRect.left + yesRect.width/2;
+    const yesCenterY = yesRect.top + yesRect.height/2;
+    const distYes = Math.hypot(e.clientX - yesCenterX, e.clientY - yesCenterY);
+
+    // OUI qui grossit
+    if(distYes < 140) yesScale = Math.min(1.35, yesScale + 0.01);
+    else yesScale = Math.max(1, yesScale - 0.02);
+    yesBtn.style.transform = `scale(${yesScale})`;
+
+    // NON qui fuit
+    const rect = noWrapper.getBoundingClientRect();
+    const btnX = rect.left + rect.width/2;
+    const btnY = rect.top + rect.height/2;
+    const distance = Math.hypot(e.clientX - btnX, e.clientY - btnY);
+    const escapeDistance = 90 + speed*15;
+    if(distance < escapeDistance){
+        speed += 0.25;
+        attempts++;
+        counter.textContent = `Tentatives ratées: ${attempts}`;
+        const maxX = window.innerWidth - rect.width - 10;
+        const maxY = window.innerHeight - rect.height - 10;
+        const angle = Math.random()*Math.PI*2;
+        let newX = rect.left + Math.cos(angle)*120*speed;
+        let newY = rect.top + Math.sin(angle)*120*speed;
+        newX = Math.max(10, Math.min(maxX,newX));
+        newY = Math.max(10, Math.min(maxY,newY));
+        noWrapper.style.left = newX + "px";
+        noWrapper.style.top = newY + "px";
+    }
+
+    // Cœurs dynamiques autour du OUI
+    if(distYes < 140) createSpark(yesCenterX, yesCenterY);
+});
+
+// Clic sur OUI
+yesBtn.addEventListener("click", ()=>{
+    document.getElementById("message").style.display = "block";
+    yesBtn.style.display = "none";
+    noWrapper.style.display = "none";
+
+    // Pluie de cœurs + confettis
+    for(let i=0;i<100;i++){
+        const heart = document.createElement('div');
+        heart.classList.add('heart');
+        heart.innerText = '❤️';
+        heart.style.left = Math.random()*window.innerWidth + 'px';
+        heart.style.fontSize = (12 + Math.random()*20)+'px';
+        heart.style.animationDuration = (2 + Math.random()*3)+'s';
+        rainContainer.appendChild(heart);
+
+        const conf = document.createElement('div');
+        conf.classList.add('confetti');
+        const colors = ['💛','💚','💜','💖','💙','🧡'];
+        conf.innerText = colors[Math.floor(Math.random()*colors.length)];
+        conf.style.left = Math.random()*window.innerWidth + 'px';
+        conf.style.fontSize = (12 + Math.random()*18)+'px';
+        conf.style.animationDuration = (2 + Math.random()*3)+'s';
+        rainContainer.appendChild(conf);
+    }
+
+    // Cœurs rebondissants autour du OUI
+    const rect = yesBtn.getBoundingClientRect();
+    const centerX = rect.left + rect.width/2;
+    const centerY = rect.top + rect.height/2;
+    for(let i=0;i<30;i++){
+        const spark = document.createElement('div');
+        spark.className = 'spark';
+        spark.innerText = '💖';
+        spark.style.left = (centerX + (Math.random()*60-30))+'px';
+        spark.style.top = (centerY + (Math.random()*60-30))+'px';
+        spark.style.fontSize = (12 + Math.random()*12)+'px';
+        rainContainer.appendChild(spark);
+        setTimeout(()=>spark.remove(),1500);
+    }
+
+    setTimeout(()=>{rainContainer.innerHTML='';},5000);
+});
+</script>
+</body>
+</html>
